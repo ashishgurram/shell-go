@@ -83,7 +83,7 @@ func typeCmd(cmd string) {
 	introspectCmd := strings.TrimSpace(parser[1])
 
 	switch introspectCmd {
-	case "echo", "exit", "type":
+	case "echo", "exit", "type", "pwd":
 		fmt.Printf("%s is a shell builtin\n", introspectCmd)
 	default:
 		if path, ok := cmdinPath(introspectCmd); ok {
