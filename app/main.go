@@ -14,6 +14,9 @@ func main() {
 			// If input is empty (e.g., user presses Enter), just continue
 			continue
 		}
+		if input == "exit" {
+			os.Exit(0)
+		}
 		fmt.Fprintf(os.Stdout, "%s: command not found\n", input)
 	}
 }
