@@ -99,8 +99,10 @@ func cmdinPath(cmd string) (string, bool) {
 	pathEnvVars := strings.Split(env, ":")
 
 	for _, path := range pathEnvVars {
-		if _, err := os.Stat(filepath.Join(path, cmd)); err == nil {
-			return filepath.Join(path, cmd), true
+		fullPath := filepath.Join(path, cmd)
+		info, err := os.Stat(fullPath)
+		if err == nil && !info.IsDir() && isExecutable(info) {
+			return fullPath, true
 		}
 	}
 	return "", false
