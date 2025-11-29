@@ -40,13 +40,10 @@ func main() {
 	}
 }
 
-// splitPath splits PATH env variable into directories
-// splitPath splits PATH env variable into directories
 func splitPath(path string) []string {
 	return strings.Split(path, ":")
 }
 
-// isExecutable checks if the file is executable by the user
 func isExecutable(info os.FileInfo) bool {
 	mode := info.Mode()
 	return mode&0111 != 0
@@ -71,10 +68,12 @@ func exitCmd(cmd string) {
 }
 
 func echoCmd(cmd string) {
-	_, print, flag := strings.Cut(cmd, "echo")
-	print = strings.TrimSpace(print)
-	if flag {
-		fmt.Println(print)
+	args := parseArgs(cmd)
+	if len(args) > 1 {
+		// Join all arguments after 'echo' with a space
+		fmt.Println(strings.Join(args[1:], " "))
+	} else {
+		fmt.Println()
 	}
 }
 
@@ -110,8 +109,11 @@ func cmdinPath(cmd string) (string, bool) {
 }
 
 func execCmd(cmd string) {
-	cmds := strings.Split(cmd, " ")
-	execCmd := exec.Command(cmds[0], cmds[1:]...)
+	args := parseArgs(cmd)
+	if len(args) == 0 {
+		return
+	}
+	execCmd := exec.Command(args[0], args[1:]...)
 
 	execCmd.Stderr = os.Stderr
 	execCmd.Stdin = os.Stdin
@@ -119,9 +121,51 @@ func execCmd(cmd string) {
 
 	err := execCmd.Run()
 	if err != nil {
-		cmdNotFound(cmds[0])
+		cmdNotFound(args[0])
 	}
-
+}
+// parseArgs splits a command line into arguments, handling single quotes as described
+func parseArgs(input string) []string {
+	var args []string
+	var current strings.Builder
+	inSingleQuote := false
+	i := 0
+	for i < len(input) {
+		c := input[i]
+		if c == ' ' && !inSingleQuote {
+			if current.Len() > 0 {
+				args = append(args, current.String())
+				current.Reset()
+			}
+			i++
+			continue
+		}
+		if c == '\'' {
+			if inSingleQuote {
+				// End of quoted string
+				inSingleQuote = false
+			} else {
+				// Start of quoted string
+				inSingleQuote = true
+			}
+			i++
+			continue
+		}
+		current.WriteByte(c)
+		i++
+	}
+	if current.Len() > 0 {
+		args = append(args, current.String())
+	}
+	// Concatenate adjacent quoted strings (already handled by builder)
+	// Remove empty args (from empty quotes)
+	var filtered []string
+	for _, a := range args {
+		if a != "" {
+			filtered = append(filtered, a)
+		}
+	}
+	return filtered
 }
 
 func pwdCmd(_ string) {
