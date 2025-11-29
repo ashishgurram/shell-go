@@ -124,15 +124,16 @@ func execCmd(cmd string) {
 		cmdNotFound(args[0])
 	}
 }
-// parseArgs splits a command line into arguments, handling single quotes as described
+// parseArgs splits a command line into arguments, handling single and double quotes as described
 func parseArgs(input string) []string {
 	var args []string
 	var current strings.Builder
 	inSingleQuote := false
+	inDoubleQuote := false
 	i := 0
 	for i < len(input) {
 		c := input[i]
-		if c == ' ' && !inSingleQuote {
+		if c == ' ' && !inSingleQuote && !inDoubleQuote {
 			if current.Len() > 0 {
 				args = append(args, current.String())
 				current.Reset()
@@ -140,14 +141,13 @@ func parseArgs(input string) []string {
 			i++
 			continue
 		}
-		if c == '\'' {
-			if inSingleQuote {
-				// End of quoted string
-				inSingleQuote = false
-			} else {
-				// Start of quoted string
-				inSingleQuote = true
-			}
+		if c == '\'' && !inDoubleQuote {
+			inSingleQuote = !inSingleQuote
+			i++
+			continue
+		}
+		if c == '"' && !inSingleQuote {
+			inDoubleQuote = !inDoubleQuote
 			i++
 			continue
 		}
@@ -157,7 +157,6 @@ func parseArgs(input string) []string {
 	if current.Len() > 0 {
 		args = append(args, current.String())
 	}
-	// Concatenate adjacent quoted strings (already handled by builder)
 	// Remove empty args (from empty quotes)
 	var filtered []string
 	for _, a := range args {
