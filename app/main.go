@@ -3,19 +3,70 @@ package main
 import (
 	"bufio"
 	"fmt"
-	"os"
-	"os/exec"
-	"path/filepath"
-	"strconv"
-	"strings"
-)
-
-func main() {
-
-	stdin := bufio.NewReader(os.Stdin)
 	for {
 		fmt.Fprint(os.Stdout, "$ ")
-		input, err := stdin.ReadString('\n')
+		var input string
+		_, err := fmt.Fscanln(os.Stdin, &input)
+		if err != nil {
+			// If input is empty (e.g., user presses Enter), just continue
+			continue
+		}
+
+		if input == "exit" {
+			os.Exit(0)
+		}
+
+		// Handle 'type' builtin
+		if len(input) >= 5 && input[:5] == "type " {
+			arg := input[5:]
+			// Check for builtins
+			if arg == "exit" || arg == "echo" {
+				fmt.Fprintf(os.Stdout, "%s is a shell builtin\n", arg)
+				continue
+			}
+			// Search PATH for executable
+			pathEnv := os.Getenv("PATH")
+			found := false
+			for _, dir := range splitPath(pathEnv) {
+				fullPath := dir + string(os.PathSeparator) + arg
+				info, err := os.Stat(fullPath)
+				if err == nil && !info.IsDir() && isExecutable(info) {
+					fmt.Fprintf(os.Stdout, "%s is %s\n", arg, fullPath)
+					found = true
+					break
+				}
+			}
+			if !found {
+				fmt.Fprintf(os.Stdout, "%s: not found\n", arg)
+			}
+			continue
+		}
+
+		fmt.Fprintf(os.Stdout, "%s: command not found\n", input)
+	}
+
+}
+
+// splitPath splits PATH env variable into directories
+func splitPath(path string) []string {
+	var dirs []string
+	start := 0
+	for i := 0; i < len(path); i++ {
+		if path[i] == ':' {
+			dirs = append(dirs, path[start:i])
+			start = i + 1
+		}
+	}
+	if start < len(path) {
+		dirs = append(dirs, path[start:])
+	}
+	return dirs
+}
+
+// isExecutable checks if the file is executable by the user
+func isExecutable(info os.FileInfo) bool {
+	mode := info.Mode()
+	return mode&0111 != 0
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			return
